@@ -128,6 +128,22 @@ class SoundEngine {
     osc.stop(now + 0.15);
   }
 
+  playDebrisThud() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.16);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
   playSuccess() {
     if (!this.initialized || this.muted || !this.ctx) return;
     const notes = [523.25, 659.25, 783.99, 1046.5];
