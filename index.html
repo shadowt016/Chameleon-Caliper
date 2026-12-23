@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Traffic Rush Courier</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Telemetry HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-panel route-panel">
+          <div class="label">DELIVERY DISTANCE</div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="route-meta">
+            <span id="route-name">Midtown Artery</span>
+            <span id="distance-text">0 / 1800 m</span>
+          </div>
+        </div>
+
+        <div class="hud-panel timer-panel">
+          <div class="label">RUSH TIMER</div>
+          <div id="timer-value" class="big-value">01:10</div>
+          <div id="pace-status" class="pace-badge ok">PACE OK</div>
+        </div>
+
+        <div class="hud-panel cargo-panel">
+          <div class="label">FRAGILE CARGO</div>
+          <div class="integrity-row">
+            <div class="integrity-bar-bg">
+              <div id="integrity-fill" class="integrity-fill"></div>
+            </div>
+            <span id="integrity-value" class="integrity-num">100%</span>
+          </div>
+          <div class="gforce-row">
+            <span class="g-label">STABILITY</span>
+            <div class="g-meter">
+              <div class="g-center"></div>
+              <div id="g-needle" class="g-needle"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Speed & Controls HUD -->
+      <div class="hud-bottom">
+        <div class="hud-panel speed-panel">
+          <div class="speed-main">
+            <span id="speed-value" class="speed-num">0</span>
+            <span class="speed-unit">KM/H</span>
+            <span id="streak-badge" class="streak-badge hidden">NEAR MISS x2</span>
+          </div>
+          <div class="speed-bar-bg">
+            <div id="min-speed-marker" class="min-speed-marker" title="Minimum Pace Speed"></div>
+            <div id="speed-fill" class="speed-fill"></div>
+          </div>
+          <div class="speed-sub">
+            <span>MIN PACE: <strong id="min-speed-text">75</strong> KM/H</span>
+            <span id="boost-status">BOOST READY</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+          <button id="pause-btn" class="icon-btn" title="Pause (P)">⏸</button>
+        </div>
+      </div>
+
+      <!-- Stability / Traffic Warning Banner -->
+      <div id="warning-banner" class="warning-banner hidden">
+        <span id="warning-icon">⚠️</span>
+        <span id="warning-text">SUDDEN SWERVE — CARGO UNSTABLE!</span>
+      </div>
+    </div>
+
+    <!-- Start / Route Select Overlay -->
+    <div id="start-screen" class="overlay">
+      <div class="modal start-modal">
+        <div class="brand-tag">METRO EXPRESS LOGISTICS</div>
+        <h1>TRAFFIC RUSH COURIER</h1>
+        <p class="subtitle">
+          Race through heavy expressway traffic, watch for turn signals from unpredictable drivers,
+          and avoid sudden lane changes to keep your fragile cargo stable.
+        </p>
+
+        <div class="route-cards" id="route-cards">
+          <button class="route-card selected" data-route="0">
+            <div class="card-header">
+              <span class="difficulty easy">MODERATE</span>
+              <span class="best-score" id="best-0">BEST: --</span>
+            </div>
+            <h3>Midtown Artery</h3>
+            <p>4-lane urban expressway with steady rush-hour traffic and occasional lane weavers.</p>
+          </button>
+
+          <button class="route-card" data-route="1">
+            <div class="card-header">
+              <span class="difficulty medium">HEAVY</span>
+              <span class="best-score" id="best-1">BEST: --</span>
+            </div>
+            <h3>Harbor Tunnel</h3>
+            <p>Dense commuter flow, slow cargo trucks, and unpredictable sudden lane-changers.</p>
+          </button>
+
+          <button class="route-card" data-route="2">
+            <div class="card-header">
+              <span class="difficulty hard">GRIDLOCK</span>
+              <span class="best-score" id="best-2">BEST: --</span>
+            </div>
+            <h3>Midnight Ringway</h3>
+            <p>5-lane high-speed pack with fast sports cars, tight gaps, and strict rush timer.</p>
+          </button>
+        </div>
+
+        <div class="controls-legend">
+          <div class="key-group"><kbd>W</kbd><kbd>↑</kbd> Accelerate</div>
+          <div class="key-group"><kbd>S</kbd><kbd>↓</kbd> Brake</div>
+          <div class="key-group"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Smooth Steer</div>
+          <div class="key-group"><kbd>SPACE</kbd> Turbo Boost</div>
+        </div>
+
+        <button id="start-btn" class="primary-btn">START RUSH DELIVERY</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="modal compact-modal">
+        <h2>DELIVERY PAUSED</h2>
+        <p class="subtitle">Cargo secured. Ready to merge back in.</p>
+        <div class="btn-stack">
+          <button id="resume-btn" class="primary-btn">RESUME</button>
+          <button id="restart-pause-btn" class="secondary-btn">RESTART ROUTE</button>
+          <button id="menu-pause-btn" class="secondary-btn">CHANGE ROUTE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End / Delivery Report Overlay -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="modal report-modal">
+        <div id="report-badge" class="report-badge success">DELIVERY COMPLETE</div>
+        <h2 id="report-title">CARGO DELIVERED!</h2>
+        <p id="report-reason" class="subtitle">All fragile packages arrived intact.</p>
+
+        <div class="grade-box">
+          <div class="grade-label">RATING</div>
+          <div id="report-grade" class="grade-letter">S</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Cargo Integrity</span>
+            <span id="stat-integrity" class="stat-val">100%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Near Misses</span>
+            <span id="stat-nearmiss" class="stat-val">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Avg Speed</span>
+            <span id="stat-speed" class="stat-val">108 km/h</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Score</span>
+            <span id="stat-score" class="stat-val highlight">4,800</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="retry-btn" class="primary-btn">RUN AGAIN</button>
+          <button id="menu-end-btn" class="secondary-btn">ROUTES</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="traffic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
